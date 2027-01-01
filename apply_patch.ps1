@@ -1,15 +1,17 @@
 <#
 apply_patch.ps1 —— 给一个 OneTab 扩展目录加上「翻页版」内容
 
-补两层：
+补丁组件：
   1. onetab.css 追加补丁样式（含兜底的 content-visibility 与虚拟滚动用的 .otvz-off）
   2. 把 onetab.virtual.js 复制进去，并在 onetab.html 里挂上 <script>
 
+  3. 挂载本地备份观察器与可选备份面板
+
 幂等：重复运行不会重复追加 / 重复插标签。
-适用：任何「商店版副本」或已经改造过的目录（官方更新后重跑一次即可跟进）。
+适用：OneTab 2.18「商店版副本」或已经改造过的目录（官方更新后重跑一次即可跟进）。
 
 用法：
-  .\apply_patch.ps1 -TargetDir "E:\CCSpace\projects\2026\09\OneTab性能诊断\OneTab-patched-unpacked"
+  .\apply_patch.ps1 -TargetDir "D:/OneTab-Pager"
 #>
 [CmdletBinding()]
 param(
@@ -37,6 +39,44 @@ $cssPath = Join-Path $TargetDir 'onetab.css'
 $htmlPath = Join-Path $TargetDir 'onetab.html'
 $beginTag = '/* ===== OneTab 不卡补丁 BEGIN ====='
 $endTag = '/* ===== OneTab 不卡补丁 END ===== */'
+
+# 备份组件只在扩展页面和后台运行，保留 OneTab 原始脚本。
+$manifestPath = Join-Path $TargetDir 'manifest.json'
+$manifestText = [IO.File]::ReadAllText($manifestPath)
+$manifest = $manifestText | ConvertFrom-Json -AsHashtable
+$worker = 'ext-onetab-concatenated-sources-background.js'
+if ($manifest.background.service_worker -notin @($worker, 'pager-worker.js') -or
+    $manifest.background.type -eq 'module' -or !(Test-Path -LiteralPath (Join-Path $TargetDir $worker))) {
+    throw '当前后台入口不受支持，请使用基于 OneTab 2.18 的版本。'
+}
+$observer = '<script src="vault/watch.js"></script>'
+$pages = @('onetab.html', 'options.html', 'popup.html', 'import-export.html')
+if (!$Disable) {
+    $vault = Join-Path $TargetDir 'vault'
+    [IO.Directory]::CreateDirectory($vault) | Out-Null
+    foreach ($file in 'watch.js', 'engine.js', 'format.js', 'index.html', 'panel.js') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "vault/$file") -Destination $vault -Force
+    }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'pager-worker.js') -Destination $TargetDir -Force
+    $manifest.background.service_worker = 'pager-worker.js'
+    if ('alarms' -notin $manifest.permissions) { $manifest.permissions += 'alarms' }
+} elseif ($manifest.background.service_worker -eq 'pager-worker.js') {
+    $manifest.background.service_worker = $worker
+    $manifest.permissions = @($manifest.permissions | Where-Object { $_ -ne 'alarms' })
+}
+foreach ($file in $pages) {
+    $path = Join-Path $TargetDir $file
+    if (!(Test-Path -LiteralPath $path)) { continue }
+    $source = [IO.File]::ReadAllText($path)
+    $patched = $source.Replace($observer, '')
+    if (!$Disable) {
+        if (!$patched.Contains('<head>')) { throw "无法识别 $file 的 head 标签" }
+        $patched = $patched.Replace('<head>', '<head>' + $observer)
+    }
+    if ($source -cne $patched) { [IO.File]::WriteAllText($path, $patched, $utf8NoBom) }
+}
+$serialized = ($manifest | ConvertTo-Json -Depth 50) + [Environment]::NewLine
+if ($serialized -cne $manifestText) { [IO.File]::WriteAllText($manifestPath, $serialized, $utf8NoBom) }
 
 # ---- 0) 停用：把补丁整体摘掉，还原成官方原状 ----
 if ($Disable) {

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OneTab · 本地备份</title>
+  <style>
+    :root { color-scheme: light dark; --blue:#125a99; --border:#8596ad55; }
+    body { margin: 0; background: light-dark(#f4f7fb,#141b24); color: light-dark(#192d45,#e1ecfa); font: 16px/1.65 system-ui, sans-serif; }
+    main { max-width: 720px; margin: 6vh auto; padding: 0 20px; }
+    h1 { font-size: 28px; font-weight: 650; margin-bottom: 24px; }
+    h2 { font-size: 19px; margin: 0; }
+    section { background: light-dark(white,#1c2735); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 18px; }
+    p { margin: 10px 0 16px; overflow-wrap: anywhere; }
+    small { display: block; opacity: .8; font-size: 14px; margin-top: 12px; }
+    button, select, .button { display: inline-block; padding: 8px 14px; border-radius: 7px; cursor: pointer; font: inherit; font-size: 15px; border: 1px solid var(--border); color: inherit; background: transparent; margin: 4px 6px 4px 0; }
+    button:hover, .button:hover { box-shadow: 0 0 0 2px #3775ad66; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .primary { background:var(--blue); color:white; }
+    select { max-width: 100%; background: Canvas; }
+    .error { color:light-dark(#ac360e,#ffb28a); }
+    [hidden] { display:none !important; }
+  </style>
+  <script defer src="format.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="panel.js"></script>
+</head>
+<body><main>
+  <h1>OneTab · 本地备份</h1>
+  <section id="auto" hidden>
+    <h2>收纳后自动保存</h2>
+    <p id="status" role="status"></p>
+    <button class="primary" id="choose">选择备份文件夹</button>
+    <button id="grant" hidden>重新授权并补写</button>
+    <button id="now" hidden>立即完整备份</button>
+    <button id="pause" hidden>停用</button>
+    <small>建议选扩展目录外的独立文件夹。首次会保存完整数据，随后只记录变化。请保留整个 OneTab 开头的子目录。</small>
+    <small>备份包含网址、标题和回收站记录，以压缩文件保存。请放在私人目录中。</small>
+  </section>
+  <section>
+    <h2>从本地文件恢复</h2>
+    <p>选择一个备份子目录，再选恢复时间。可在扩展丢失后直接用浏览器打开此页面。</p>
+    <button id="current" hidden>读取当前备份</button>
+    <label class="button primary" for="files">选择已有备份目录</label>
+    <input type="file" id="files" webkitdirectory multiple hidden>
+    <div id="actions" hidden>
+      <select aria-label="恢复时间" id="versions"></select>
+      <div>
+        <button id="normal">正常收藏 TXT</button>
+        <button id="all">全部网址 TXT（含回收站）</button>
+        <button id="json">完整 JSON</button>
+      </div>
+    </div>
+    <p id="result" role="status"></p>
+    <small>在 OneTab 的「导入/导出网址」粘贴正常收藏 TXT。每行是网址 | 标题，空行分组。完整 JSON 额外保存分组属性、任务和回收站。</small>
+  </section>
+</main></body></html>

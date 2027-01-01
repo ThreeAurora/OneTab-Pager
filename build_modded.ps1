@@ -31,24 +31,10 @@ $mText = [System.IO.File]::ReadAllText((Join-Path $TargetDir 'manifest.json'))
 $mText = $mText -replace '(?m)^[ \t]*"key"[ \t]*:.*\r?\n', ''
 $mText = $mText -replace '(?m)^[ \t]*"update_url"[ \t]*:.*\r?\n', ''
 $mText = $mText -replace '("name"[ \t]*:[ \t]*)"[^"]*"', ('$1"' + $DisplayName + '"')
-$mText = $mText -replace '("version"[ \t]*:[ \t]*)"[^"]*"', '"$1"2.18.1"'
+$mText = $mText -replace '("version"[ \t]*:[ \t]*)"[^"]*"', '${1}"2.18.1"'
 $mText = $mText -replace 'Alt\+Shift\+1', 'Alt+Shift+2'
 [System.IO.File]::WriteAllText((Join-Path $TargetDir 'manifest.json'), $mText, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "[2/3] manifest 已调整（独立 ID / 新名字 / Alt+Shift+2）"
 
-# 3) 追加性能补丁（幂等：已含补丁则跳过）
-$css = Join-Path $TargetDir 'onetab.css'
-$patch = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'onetab.patch.css'))
-$cur = [System.IO.File]::ReadAllText($css)
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-if ($cur.Contains('OneTab 不卡补丁')) {
-    Write-Host "[3/3] $css 已含补丁，跳过。"
-} else {
-    [System.IO.File]::AppendAllText($css, "`r`n`r`n" + $patch.TrimEnd() + "`r`n", $utf8NoBom)
-    Write-Host "[3/3] 补丁已追加。"
-}
-
-Write-Host ""
-Write-Host "翻页版已生成: $TargetDir"
-Write-Host "下一步：edge://extensions（或 chrome://extensions）→ 打开「开发人员模式」→「加载解压缩的扩展」→ 选择该目录。"
-Write-Host "首次使用请在商店版里先运行 tools/dump_onetab_items.js 导出数据，装好后再用 backfill_onetab_items.js 导入（见 README）。"
+# 3) 和现有扩展升级共用同一补丁入口。
+& (Join-Path $PSScriptRoot 'apply_patch.ps1') -TargetDir $TargetDir

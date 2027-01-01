@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const PROJECT = 'E:/CCSpace/projects/2026/09/OneTab性能诊断';
+const PROJECT = path.resolve(import.meta.dirname, '../..');
 const SRC = path.join(PROJECT, 'OneTab-patched-unpacked');
 const VER = process.env.RELEASE_VER || '2.18.1-p1';
 // manifest 的 version 只接受 1–4 段数字点分（带 -p3 后缀会被浏览器拒绝加载），
@@ -35,6 +35,9 @@ function copyTree(src, dst, stats) {
       copyTree(path.join(src, e.name), path.join(dst, e.name), stats);
     } else if (e.isFile()) {
       if (SKIP_FILES.has(e.name)) continue;
+      if (/\.(?:otb|log|zip|bak|txt)$/i.test(e.name) || /backup.*\.json$/i.test(e.name)) {
+        throw new Error('发现非扩展文件，请核对发布源目录');
+      }
       fs.copyFileSync(path.join(src, e.name), path.join(dst, e.name));
       stats.files++;
       stats.bytes += fs.statSync(path.join(src, e.name)).size;
@@ -45,16 +48,24 @@ function copyTree(src, dst, stats) {
 function main() {
   if (!fs.existsSync(SRC)) throw new Error('源目录不存在: ' + SRC);
 
-  // 清掉上一次的同版本构建（幂等）
-  fs.rmSync(OUT_ROOT, { recursive: true, force: true });
+  if (fs.existsSync(OUT_ROOT)) throw new Error('发布目录已存在，请使用新版本号');
   fs.mkdirSync(STAGE, { recursive: true });
 
   const stats = { files: 0, bytes: 0 };
   copyTree(SRC, STAGE, stats);
 
+  fs.copyFileSync(path.join(import.meta.dirname, '../README.md'), path.join(STAGE, 'README.md'));
   // 版本号：manifest 里写成发布版本
   const mfPath = path.join(STAGE, 'manifest.json');
   const mf = JSON.parse(fs.readFileSync(mfPath, 'utf8'));
+  if (mf.background.service_worker !== 'pager-worker.js' || !mf.permissions.includes('alarms')) {
+    throw new Error('请先应用含本地备份的补丁');
+  }
+  for (const file of ['pager-worker.js', 'vault/engine.js', 'vault/watch.js', 'vault/format.js', 'vault/panel.js', 'vault/index.html']) {
+    if (!fs.readFileSync(path.join(STAGE, file)).equals(fs.readFileSync(path.join(import.meta.dirname, '..', file)))) {
+      throw new Error('发布文件与源码不一致 ' + file);
+    }
+  }
   const prevVer = mf.version;
   mf.version = MF_VER;
   mf.version_name = VER;
@@ -76,6 +87,8 @@ function main() {
     '构建时间: ' + new Date().toISOString(),
     '',
     '包含的改动：',
+    '  · 在列表右下角打开「本地备份」，选择独立文件夹后收纳自动增量保存。',
+    '  · 恢复时打开 vault/index.html，选择存放 .otb 文件的子目录，导出 TXT 或 JSON。',
     '  · 两层虚拟滚动（组层 + 行层）',
     '  · 分页（50/100/200 条每页，选择记忆在 localStorage）',
     '  · 首屏直出（复刻期直接读 IndexedDB 渲染第一页）',
@@ -90,7 +103,7 @@ function main() {
     '  3. 「加载解压缩的扩展」→ 选择本目录',
     '',
     '注意：翻页版扩展 ID 与商店版不同，数据不共享。',
-    '     需要搬运旧数据请见 tools/dump_onetab_items.js 与 tools/backfill_onetab_items.js。',
+    '     升级请保留原加载目录，覆盖程序后在扩展管理页重新加载。详见 README.md。',
     '',
     '本包不含 OneTab 源码的修改声明——OneTab 商标与代码版权归其开发者所有。',
   ].join('\n');
