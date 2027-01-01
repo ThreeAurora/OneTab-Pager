@@ -1,105 +1,117 @@
-# OneTab 翻页版
+# OneTab 强化版
 
-官方 OneTab 收藏到几千个标签页之后会变得很卡：打开列表要等十几秒、滚动掉帧，**点一下恢复标签页，整页僵住十几秒**。
+OneTab 强化版给 Edge 和 Chrome 用户提供**分页浏览**和**本地自动备份**。几千条收藏可以分成每页 50、100 或 200 条来浏览，也可以直接搜索。开启备份后，即使扩展被移除，也能从电脑上的备份找回收藏。
 
-**翻页版把列表做成翻页 + 按需渲染**：只画屏幕上看得见的那些条目，打开就先出第一页。几千条和几百条一样轻快。从 p5 起可选用本地自动备份。
+**[下载最新版（Edge / Chrome）](https://github.com/ThreeAurora/OneTab-Pager/releases/latest)** · [从商店版迁移](#从商店版迁移) · [找回收藏](#找回收藏) · [升级已有版本](#升级已有版本)
 
-> 做法是把官方扩展复制一份、在上面加翻页与按需渲染，作为独立的本地扩展安装。不改商店版，也不含 OneTab 的源码。
+## 第一次安装
 
-## 效果（实测 5,232 条 / 187 组）
+1. 打开[下载页](https://github.com/ThreeAurora/OneTab-Pager/releases/latest)，在 **Assets** 下下载 `OneTab-Pager-版本号.zip`。
+2. 解压到准备长期保留的文件夹。找到里面含有 `manifest.json` 的那一层，下一步要选这个文件夹。
+3. 按下面的路径打开扩展管理页，开启开发者模式，加载刚才的文件夹。
 
-| 场景 | 官方原版 | 翻页版 |
-|---|---|---|
-| 打开列表页，首行可见 | ~1473 ms | **410–742 ms** |
-| 滚动卡顿（忙帧占比） | 36.7% | **4.1%** |
-| 点击恢复标签页 | 僵住十几秒 | **几乎瞬开（0 长任务）** |
-| 批量新增 100 条 | 可感知停顿 | **11.3 ms** |
+   | 浏览器 | 在地址栏输入 | 点击 |
+   | --- | --- | --- |
+   | Edge | `edge://extensions` | 加载解压缩的扩展 |
+   | Chrome | `chrome://extensions` | 加载已解压的扩展程序 |
 
-## 功能
+4. 在普通网页上单击右键，选择 **OneTab → 打开 OneTab**，就能查看收藏列表。
 
-- **翻页**：每页 50 / 100 / 200 条可选（选择会被记住），列表顶部和底部各一条翻页条。官方自带的搜索照常使用——搜索或折叠藏起来的条目不会占页名额。
-- **按需渲染**：只渲染屏幕上看得见的行，几千条和几百条一样轻快。滚动条长度、滚动位置与官方完全一致，手感不变。
-- **首屏直出**：打开页面不再干等官方渲染，直接读数据先把第一页画出来——约 0.4 秒就能看、能点。
-- **本地备份**。选择一次文件夹，收纳、编辑和删除后自动记录变化。可按时间导出分组 TXT 和完整 JSON。
+当前发布版 p6 在扩展管理页中显示为 **OneTab 翻页版**。如果你已经装过翻页版，直接[原地升级](#升级已有版本)即可。
 
-## 默认设置（p6）
+## 日常使用
 
-- 允许将固定标签页发送到 OneTab。打开 OneTab 时切换到已有窗口，列表隐藏 URL。
-- 还原标签页后切换过去。分组默认在新窗口还原，当前窗口只有 OneTab 时使用当前窗口。
-- 点击分组标题还原分组，点击文件夹标题打开文件夹。通过「更多」重命名。
-- 复制链接时使用 `标题 | URL`。启用网页右键菜单，首次打开标签页时启用内存节省。
+- **收纳标签页**　点击工具栏上的 OneTab 图标，默认会保存并关闭当前窗口的标签页。如果当前标签页属于浏览器标签组，默认只收纳该组。手动选中多个标签页时，只收纳选中的标签页。固定标签页也会被收纳，可在「选项」中关闭这一功能。
+- **查找收藏**　用搜索框查找标题或网址。列表顶部和底部都能翻页，每页默认显示 100 条，修改后会记住你的选择。结果只有一页时，翻页栏会自动隐藏。
+- **还原标签页**　点击一条收藏，浏览器会打开它并切换过去，默认会从列表中移除该条目。按住 Ctrl（Mac 上按住 Command）再点击，可以留在 OneTab 页面。
+- **还原整组**　点击分组标题即可打开整组标签页。默认在新窗口打开，如果当前窗口只有 OneTab，就在当前窗口打开。点击文件夹标题会进入文件夹，重命名请用「更多」菜单。
+- **复制链接**　默认按 `标题 | URL` 复制。列表默认隐藏网址，想看域名或完整网址，可以在「选项」里修改「URL 显示」。
 
-已保存的个人选项优先。扩展快捷键默认未分配，可在浏览器的扩展快捷键页面设置。备份页的正常收藏 TXT 仍按 `网址 | 标题` 导出。
+新版默认启用网页右键菜单和首次打开标签页时的内存节省。扩展快捷键默认未分配，可以在浏览器的「扩展程序 → 键盘快捷键」中自行设置。升级时优先使用你已保存的选项。
 
-## 开启自动备份和恢复
+## 从商店版迁移
 
-1. 在翻页版列表右下角点「本地备份」→「选择备份文件夹」，选择扩展安装目录以外的私人文件夹并允许写入。如果浏览器提供持续授权选项，可选「始终允许」。
-2. 等待显示首次完整备份的时间。每次收纳成功后，后台会把约 0.9 秒内的变化合并写入。常规增量只读取变动的记录。浏览器启动、扩展更新、大批量导入或连续 256 次增量后再次写入时，会生成新的完整备份。
-3. 看到「备份待处理」时，检查磁盘和权限，点击「重新授权并补写」。启用期间每 5 分钟重试待写入的变更。停用会清除待写队列，保留磁盘文件。
+商店版和强化版可以同时安装，各自保存收藏。第一次打开强化版时，列表可能是空的。
 
-备份在新建的 `OneTab-日期-随机编号` 子目录中，请整目录保留。每个 `.otb` 文件都有 SHA-256 校验，增量依赖前序文件。文件经过 gzip 压缩，包含网址、标题、设置和回收站信息，未加密。旧时间点会一直保留。
+1. 打开商店版 OneTab 的「导入与导出」，选择要导出的分组，复制导出的网址列表。
+2. 打开强化版的「导入与导出」，选择「导入文本」，粘贴内容并导入。
+3. 对照原列表核对分组和网址。需要一起迁移回收站、分组属性和设置时，请看文末的「完整数据迁移」。
 
-**找回收藏**。在备份页点「读取当前备份」，或直接用新版 Edge / Chrome 打开解压目录里的 `vault/index.html`，选择直接存放 `.otb` 文件的子目录。选好时间点后可以下载以下文件。
+## 开启自动备份
 
-- **正常收藏 TXT** 按原顺序保留分组和跨组重复项。把内容粘贴到 OneTab「导入/导出网址」，每行 `网址 | 标题`，组间空一行。标题中的反斜杠会去除，换行会转为空格。导入前核对现有收藏，避免重复导入。
-- **全部网址 TXT** 包含回收站，每条标签记录一行。
-- **完整 JSON** 保留原始标签、分组、属性和分享更新记录，供下方迁移脚本使用。
+1. 在收藏列表右下角点 **本地备份 → 选择备份文件夹**。
+2. 在扩展安装目录之外选一个私人文件夹，允许浏览器写入。如果浏览器提供「始终允许」，可以选择它。
+3. 等页面显示首次完整备份的时间。以后每次收纳、编辑或删除成功后，扩展会自动保存变化。短时间内连续操作会合并写入。
 
-## 安装
+**请完整保留自动创建的 `OneTab-日期-随机编号` 文件夹。** 增量备份依赖前面的文件，单独复制最新的 `.otb` 可能无法恢复。备份包含网址、标题、设置和回收站记录，文件经过压缩，未加密。
 
-**原地升级**。先导出已有数据，再将新包中含 `manifest.json` 那一层的程序文件覆盖到原加载目录，在扩展管理页点「重新加载」。路径变化可能使浏览器分配新的扩展 ID，原收藏会随之不可见。
+看到「备份待处理」时，先检查磁盘空间和文件夹权限，再点「重新授权并补写」。也可以随时点「立即完整备份」，保存当前的全部数据。
 
-### 方式一：用发布包（推荐）
+## 找回收藏
 
-1. 到 [Releases](https://github.com/ThreeAurora/OneTab-Pager/releases) 下载 `OneTab-Pager-*.zip`，解压到任意一个固定的目录（装好后不要删或移动它）；
-2. 打开 `edge://extensions`（Chrome 为 `chrome://extensions`），打开右上角的「开发人员模式」；
-3. 点「加载解压缩的扩展」，选择解压出来的目录（含 `manifest.json` 的那一层）。
+**扩展还能打开时**，进入「本地备份」，点「读取当前备份」。
 
-装好后可在网页上右键选择 OneTab →「打开 OneTab」。翻页版扩展 ID 与商店版不同，**两者可以并存**。
+**扩展已被移除时**，下载并解压安装包，用 Edge 或 Chrome 直接打开其中的 `vault/index.html`。点「选择已有备份目录」，选中直接存放 `.otb` 文件的那一层文件夹。
 
-### 方式二：从商店版自己构建
+选择要恢复的时间点。例如误删了一个分组，就选删除前最近的一次备份。
 
-用 PowerShell 7 运行。
+| 你想找回什么 | 选择哪个文件 |
+| --- | --- |
+| 日常收藏，按原顺序和分组导回 OneTab | **正常收藏 TXT** |
+| 包括回收站在内的所有网址 | **全部网址 TXT（含回收站）** |
+| 原始标签、分组属性和设置等完整记录 | **完整 JSON** |
 
-```powershell
-# 1) 复制商店版并改造：独立 ID、新名字、默认设置
-.\build_modded.ps1 -SourceDir "C:\…\Edge\User Data\Default\Extensions\hoimpam…\2.18_1" -TargetDir "D:\OneTab-Pager"
-# 2) 以后更新已有翻页版目录时，单独运行这一条
-.\apply_patch.ps1 -TargetDir "D:\OneTab-Pager"
-```
+导回收藏时，打开「正常收藏 TXT」，将需要的内容粘贴到 OneTab 的「导入文本」中。每行是 `网址 | 标题`，分组之间留一空行。只需要找回一组时，复制那一组即可，避免重复导入已有收藏。
 
-再按方式一的第 2、3 步加载。`apply_patch.ps1 -TargetDir "D:\OneTab-Pager" -Disable` 可临时退回官方原状（再跑一次同样的命令即恢复），用来对照排查。
+## 升级已有版本
 
-商店版目录在 `…\User Data\Default\Extensions\hoimpamkkoehapgenciaoajfkfkpgfop\` 下带版本号的那一层（就是指含 `manifest.json` 的目录），Edge 与 Chrome 同理。手动追加 CSS 和虚拟滚动脚本只能启用显示补丁。需要默认设置和本地备份时，请运行上面的脚本。
+1. 先导出收藏，或点「立即完整备份」并确认备份时间已更新。
+2. 解压新版安装包，把含 `manifest.json` 的那一层文件复制到**原来加载的文件夹**，覆盖旧版程序文件。
+3. 回到扩展管理页，找到 OneTab，点击 **重新加载**，再打开收藏列表核对。
 
-## 把旧数据搬过来（可选）
-
-翻页版与商店版的扩展 ID 不同，浏览器按 ID 隔离数据，旧数据不会自动出现。要搬的话两步：
-
-1. 打开**商店版** OneTab 页面 → `F12` → Console → 粘贴运行 [`tools/dump_onetab_items.js`](tools/dump_onetab_items.js)，下载 `onetab-raw-backup-<时间>.json`；
-2. 把这个 JSON 放进**翻页版**目录、改名 `onetab-raw-backup.json`，打开翻页版页面 → `F12` → Console → 粘贴运行 [`tools/backfill_onetab_items.js`](tools/backfill_onetab_items.js) → 刷新，数据全部回来。
-
-标签页、分组、回收站、任务都不丢。
+请保留原来的文件夹名称和位置。浏览器可能会给新路径分配新的扩展 ID，导致原来的收藏暂时看不到。遇到这种情况，先核对加载路径和浏览器个人资料，再决定是否导入备份。
 
 ## 常见问题
 
-- **装好了没感觉变快？** 条目数上千差别才明显；再确认打开的是翻页版页面（可在扩展管理页核对名称和版本）。
-- **刚打开的一两秒里，「全部还原 / 更多… / 折页」点不动？** 正常现象：这几秒页面正在从存储里读数据，按钮显示成半透明的「加载中」样子，稍等即可用（链接不受影响）。
-- **会不会弄坏我的数据、影响商店版？** 两个版本的数据各自独立。备份在 OneTab 数据库事务提交后读取数据，目录授权和待写任务保存在独立数据库中。
-- **官方升级了怎么办？** 翻页版不跟随官方自动更新。想升级：把数据搬过去 → 对新版目录重跑方式二的两个脚本 → 在扩展页点「重新加载」（或直接下载新的 Release）。
+**收藏很多时，打开列表能快多少？**
 
-## 技术细节
+在一次包含 5,232 条收藏、187 个分组的测试中，商店版约 1.47 秒显示第一条收藏，强化版用时 0.41～0.74 秒。实际速度会受设备和收藏数量影响。[查看测试数据](docs/实测数据与工具.md)
 
-翻页 + 按需渲染的实现过程与实测数据见 [docs/虚拟滚动与分页.md](docs/虚拟滚动与分页.md) 与 [docs/实测数据与工具.md](docs/实测数据与工具.md)。
+**为什么刚打开列表时，有些按钮暂时点不了？**
 
-## 许可证
+强化版会先显示第一页，其他分组还在加载时，已经显示的链接可以直接打开。「全部还原」「更多」和折叠按钮会在加载完成后恢复可用。
 
-MIT，见 [LICENSE](LICENSE)。OneTab 商标与代码版权归其开发者所有，本仓库只发布组装脚本、默认设置补丁、显示层和本地备份代码、不含 OneTab 源码。
+<details>
+<summary>完整数据迁移（使用 JSON 和浏览器控制台）</summary>
 
----
+建议在空的强化版列表中操作。导入脚本会写入原始记录，ID 相同的记录会被覆盖。操作前先分别备份两边的数据。
+
+1. 在商店版 OneTab 列表页按 F12 打开「控制台」，运行 [导出脚本](tools/dump_onetab_items.js)，下载 JSON。已有备份页导出的「完整 JSON」时，直接从下一步开始。
+2. 把 JSON 文件复制到强化版的 `manifest.json` 所在目录，命名为 `onetab-raw-backup.json`。
+3. 在强化版 OneTab 列表页打开「控制台」，运行 [导入脚本](tools/backfill_onetab_items.js)。页面刷新后核对分组、标签和回收站。
+4. 核对完成后，将含有个人收藏的 JSON 副本移出扩展目录，单独保管。
+
+</details>
+
+<details>
+<summary>从已有的 OneTab 2.18 副本构建（PowerShell 7）</summary>
+
+在仓库根目录运行以下命令。将示例中的源目录替换为商店版中含有 `manifest.json` 的版本目录，目标目录使用单独的固定文件夹。
+
+```powershell
+./build_modded.ps1 -SourceDir "D:/OneTab-Source" -TargetDir "D:/OneTab-Pager"
+```
+
+以后更新补丁时，运行 `./apply_patch.ps1 -TargetDir "D:/OneTab-Pager"`，再在扩展管理页点「重新加载」。加上 `-Disable` 可以临时停用补丁。[分页与滚动的实现](docs/虚拟滚动与分页.md)
+
+</details>
 
 ## English
 
-Official OneTab renders every saved tab up front (5,000 items ≈ 42k DOM nodes): the list takes seconds to open, drops frames while scrolling, and freezes the page when restoring a tab. **OneTab Pager** pages the list and renders only what is on screen, so thousands of entries stay as light as a few hundred — with a UI identical to the original.
+**OneTab Enhanced** adds pagination and optional local backups to OneTab. [Download the latest release](https://github.com/ThreeAurora/OneTab-Pager/releases/latest), extract the `OneTab-Pager-*.zip` file to a permanent folder, then enable Developer mode in Edge or Chrome and load the folder containing `manifest.json`. The extension appears as **OneTab 翻页版** in p6.
 
-**Install** — download `OneTab-Pager-*.zip` from [Releases](https://github.com/ThreeAurora/OneTab-Pager/releases), unzip it somewhere permanent, then `chrome://extensions` → Developer mode → Load unpacked. Or build from your store copy with `build_modded.ps1` + `apply_patch.ps1`. MIT licensed; OneTab's code and branding belong to its developers.
+To upgrade, back up your tabs, replace the files in the original folder and click **Reload**. To recover saved tabs without the extension, open `vault/index.html` in your browser and select the folder containing the `.otb` files.
+
+## 许可证
+
+本项目的补丁和工具采用 [MIT 许可证](LICENSE)。OneTab 商标及原有代码的版权归其开发者所有。
