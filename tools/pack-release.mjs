@@ -83,10 +83,12 @@ function main() {
   const info = [
     'OneTab 翻页版（OneTab Pager 组装产物）',
     '',
-    '版本: ' + VER + '（manifest ' + MF_VER + '；基于 OneTab ' + prevVer + '）',
+    '版本: ' + VER + '（manifest ' + MF_VER + '）',
     '构建时间: ' + new Date().toISOString(),
     '',
     '包含的改动：',
+    '  · 默认收纳固定标签、还原后切换、点击标题还原分组或打开文件夹。',
+    '  · 默认按「标题 | URL」复制，启用首次打开时节省内存。快捷键默认未分配。',
     '  · 在列表右下角打开「本地备份」，选择独立文件夹后收纳自动增量保存。',
     '  · 恢复时打开 vault/index.html，选择存放 .otb 文件的子目录，导出 TXT 或 JSON。',
     '  · 两层虚拟滚动（组层 + 行层）',

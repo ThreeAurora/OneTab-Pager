@@ -6,6 +6,7 @@ apply_patch.ps1 —— 给一个 OneTab 扩展目录加上「翻页版」内容
   2. 把 onetab.virtual.js 复制进去，并在 onetab.html 里挂上 <script>
 
   3. 挂载本地备份观察器与可选备份面板
+  4. 统一各入口的默认选项，快捷键由用户自行分配
 
 幂等：重复运行不会重复追加 / 重复插标签。
 适用：OneTab 2.18「商店版副本」或已经改造过的目录（官方更新后重跑一次即可跟进）。
@@ -40,7 +41,7 @@ $htmlPath = Join-Path $TargetDir 'onetab.html'
 $beginTag = '/* ===== OneTab 不卡补丁 BEGIN ====='
 $endTag = '/* ===== OneTab 不卡补丁 END ===== */'
 
-# 备份组件只在扩展页面和后台运行，保留 OneTab 原始脚本。
+# 备份组件只在扩展页面和后台运行，沿用 OneTab 后台入口。
 $manifestPath = Join-Path $TargetDir 'manifest.json'
 $manifestText = [IO.File]::ReadAllText($manifestPath)
 $manifest = $manifestText | ConvertFrom-Json -AsHashtable
@@ -49,6 +50,41 @@ if ($manifest.background.service_worker -notin @($worker, 'pager-worker.js') -or
     $manifest.background.type -eq 'module' -or !(Test-Path -LiteralPath (Join-Path $TargetDir $worker))) {
     throw '当前后台入口不受支持，请使用基于 OneTab 2.18 的版本。'
 }
+# 改各入口共用的设置缺省值。已有 attr 记录由 OneTab 自己优先读取。
+# 先核对所有目标，防止上游改版后只更新部分入口。
+$defaults = @{
+    pinnedTabs = @('ignore', 'allow')
+    switchToOpenedTab = @('false', 'true')
+    groupTitleClickAction = @('edit', 'open')
+    copyToClipboardFormat = @('richText', 'titleAndUrl')
+    discardNonActiveTabOnOpen = @('false', 'true')
+}
+$updates = @{}
+foreach ($entry in 'background', 'import', 'localisation', 'onetab', 'options', 'placeholder', 'popup', 'shared-page-permission') {
+    $path = Join-Path $TargetDir "ext-onetab-concatenated-sources-$entry.js"
+    $source = [IO.File]::ReadAllText($path)
+    $patched = $source
+    foreach ($key in $defaults.Keys) {
+        $original, $custom = $defaults[$key]
+        $pattern = '(?<![a-zA-Z0-9_$])' + $key + ':"(?:' + $original + '|' + $custom + ')"'
+        if ([regex]::Matches($source, $pattern).Count -ne 1) {
+            throw "无法唯一定位 $entry 的默认设置 $key，请核对 OneTab 版本。"
+        }
+        $value = if ($Disable) { $original } else { $custom }
+        $patched = $patched -creplace $pattern, ($key + ':"' + $value + '"')
+    }
+    if ($source -cne $patched) { $updates[$path] = $patched }
+}
+$openCommand = $manifest.commands['display-onetab']
+if ($Disable -and !$openCommand.suggested_key) {
+    $openCommand.suggested_key = @{ default = 'Alt+Shift+1' }
+} elseif (!$Disable -and $openCommand.suggested_key.default -in @('Alt+Shift+1', 'Alt+Shift+2')) {
+    $openCommand.Remove('suggested_key')
+}
+foreach ($path in $updates.Keys) {
+    [IO.File]::WriteAllText($path, $updates[$path], $utf8NoBom)
+}
+
 $observer = '<script src="vault/watch.js"></script>'
 $pages = @('onetab.html', 'options.html', 'popup.html', 'import-export.html')
 if (!$Disable) {
@@ -125,7 +161,7 @@ if ($p1 -ge 0) {
     # 这种情况必须人工清理一次，否则会留下半截注释残渣（append 三次就会有三段渣）。
     throw "onetab.css 里存在旧版补丁痕迹但缺少 '$beginTag' 标记，请先手工清理旧补丁段再重跑。"
 } else {
-    [System.IO.File]::AppendAllText($cssPath, "`r`n`r`n" + $newBlock + "`r`n", $utf8NoBom)
+    [System.IO.File]::WriteAllText($cssPath, $cur.TrimEnd() + "`r`n`r`n" + $newBlock + "`r`n", $utf8NoBom)
     Write-Host "[1/3] onetab.css：补丁段已追加"
 }
 

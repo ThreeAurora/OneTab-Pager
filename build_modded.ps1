@@ -26,15 +26,14 @@ if ($LASTEXITCODE -ge 8) { Write-Error "robocopy 复制失败（code=$LASTEXITCO
 Write-Host "[1/3] 已复制到 $TargetDir"
 
 # 2) 修改 manifest：去掉商店 key / update_url（扩展 ID 变为路径哈希，与商店版错开），
-#    改名、版本 +1、快捷键换成 Alt+Shift+2（避开商店版的 Alt+Shift+1）
+#    改名、版本 +1、快捷键由补丁入口统一处理
 $mText = [System.IO.File]::ReadAllText((Join-Path $TargetDir 'manifest.json'))
 $mText = $mText -replace '(?m)^[ \t]*"key"[ \t]*:.*\r?\n', ''
 $mText = $mText -replace '(?m)^[ \t]*"update_url"[ \t]*:.*\r?\n', ''
 $mText = $mText -replace '("name"[ \t]*:[ \t]*)"[^"]*"', ('$1"' + $DisplayName + '"')
 $mText = $mText -replace '("version"[ \t]*:[ \t]*)"[^"]*"', '${1}"2.18.1"'
-$mText = $mText -replace 'Alt\+Shift\+1', 'Alt+Shift+2'
 [System.IO.File]::WriteAllText((Join-Path $TargetDir 'manifest.json'), $mText, (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "[2/3] manifest 已调整（独立 ID / 新名字 / Alt+Shift+2）"
+Write-Host "[2/3] manifest 已调整（独立 ID / 新名字）"
 
 # 3) 和现有扩展升级共用同一补丁入口。
 & (Join-Path $PSScriptRoot 'apply_patch.ps1') -TargetDir $TargetDir
